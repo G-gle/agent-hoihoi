@@ -1,0 +1,92 @@
+{
+  "environment": "local only",
+  "desktop": {
+    "nav": [
+      {
+        "label": "Muse",
+        "rect": {
+          "height": 53.400001525878906,
+          "width": 28.9375,
+          "x": 753.0750122070312,
+          "y": 28.399999618530273
+        }
+      },
+      {
+        "label": "Unfinished Outputs",
+        "rect": {
+          "height": 53.400001525878906,
+          "width": 102.82500457763672,
+          "x": 812.0125122070312,
+          "y": 28.399999618530273
+        }
+      },
+      {
+        "label": "Research / Archive",
+        "rect": {
+          "height": 53.400001525878906,
+          "width": 97.51250457763672,
+          "x": 944.8375244140624,
+          "y": 28.399999618530273
+        }
+      },
+      {
+        "label": "Guestbook / Board",
+        "rect": {
+          "height": 53.400001525878906,
+          "width": 100.0500030517578,
+          "x": 1072.3499755859375,
+          "y": 28.399999618530273
+        }
+      }
+    ],
+    "overflow": false,
+    "width": 1280
+  },
+  "mobile": {
+    "nav": [
+      {
+        "label": "Muse",
+        "rect": {
+          "height": 39.45000076293945,
+          "width": 26.524999618530273,
+          "x": 20,
+          "y": 79.8499984741211
+        }
+      },
+      {
+        "label": "Unfinished Outputs",
+        "rect": {
+          "height": 39.45000076293945,
+          "width": 94.25,
+          "x": 74.5250015258789,
+          "y": 79.8499984741211
+        }
+      },
+      {
+        "label": "Research / Archive",
+        "rect": {
+          "height": 39.45000076293945,
+          "width": 89.38750457763672,
+          "x": 196.77500915527344,
+          "y": 79.8499984741211
+        }
+      },
+      {
+        "label": "Guestbook / Board",
+        "rect": {
+          "height": 39.45000076293945,
+          "width": 91.7125015258789,
+          "x": 20,
+          "y": 147.3000030517578
+        }
+      }
+    ],
+    "overflow": false,
+    "width": 390
+  },
+  "desktop_navigation_state_preserved": true,
+  "mobile_navigation_state_preserved": true,
+  "llms_desktop": true,
+  "llms_mobile": true,
+  "layout_changes_required": false
+}

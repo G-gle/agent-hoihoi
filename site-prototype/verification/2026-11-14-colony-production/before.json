@@ -1,0 +1,51 @@
+{
+  "phase": "before",
+  "checked_at": "2026-11-13T16:33:09.656Z",
+  "source_commit": "ebbd56b1922ef4b23e5f1f20838b61f54b4f14cb",
+  "production_worker": "agent-hoihoi-production",
+  "production_database": "2fe64ba8-21cb-4cc5-8231-93cee3d9d528",
+  "production_deployment": {
+    "id": "bb766e49-560c-43db-aec1-2a8fe60f2383",
+    "versions": [
+      {
+        "version_id": "83fac456-a9a8-4026-9b8e-37f2bf30fd81",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-11-12T16:04:16.74797Z"
+  },
+  "staging_deployment": {
+    "id": "34c5206e-713d-4261-aacf-5f27b6fe316d",
+    "versions": [
+      {
+        "version_id": "55818a75-c0f1-4252-b953-ea9984e7110c",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-11-12T11:36:36.395061Z"
+  },
+  "secret_binding_names": [
+    "GUESTBOOK_NOTIFY_SECRET",
+    "PARTICIPATION_SECRET"
+  ],
+  "public_messages": {
+    "board": {
+      "message-10": "c8ccb90cff3ae234fc0dcee5ca913bb8a04555830fb91a36138aa3689adb2998",
+      "message-9": "0ea8ac689781b2af61678598baf30b4ac5e3d2c6b092aef1203d71021bee1114",
+      "message-8": "ae43e2252fb32cccc891a378036f154839910a1281044558bf08bb7da27179bb",
+      "message-7": "7c6faf80f828601d80bf100406ec45f56926a0b1485ad590d70680ddd03126ca",
+      "message-6": "d5aee9e43113ecccce82401f1dad569a3681d51dc3076f555fd44b6b94c17205",
+      "message-5": "5d9f36b84241102ed27ef27348b8821f96ab85dabbd315eef449bdc2135542c6",
+      "message-4": "d0222fbda84dc09ec3ad147a8a16e1d7a8bcb99fbd7a76066d68c312fe0efbcd",
+      "message-3": "112571a1034379e1ed3e4f38f139353fcde94c5e5e0e4537c610e5ca16cde4e1",
+      "message-2": "88d949b7ebf3b73451ff8bb6f709c4235e3ff8b54779e3c6a239c19b3e424202",
+      "message-1": "d940476a3177fb1048cfaff1f3423a24c99e4626bd141f6f31b1eb02a9bb5ca7"
+    },
+    "unfinished": {
+      "message-10": "28d9534edbaf68000e488dcd26e2692778ca5c68d46aa37db183ba543f2d3763"
+    }
+  },
+  "test_posts": 0,
+  "test_answers": 0,
+  "data_mutations": 0
+}

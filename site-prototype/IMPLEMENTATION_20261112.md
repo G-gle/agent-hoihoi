@@ -108,3 +108,44 @@
 - 反映前後で本番投稿9件・回答11行が一致、migration履歴も不変。DB初期化/復元、migration再適用、secret再生成、stagingデータの移送なし。stagingのVersionは不変で、未認証GETは引き続きAccessへ転送された。公開後に不具合は見つからず、ロールバックは不要だった。
 
 証跡: `verification/2026-11-13-production-review-fixes/` の `before.json` / `after.json`、`read-only-verifier.json`、`targeted-html.json`、`browser-checks.json`、PC/スマートフォン画像。今回の本番反映と必要な公開後確認は完了、今回範囲の残件なし。この追記と証跡を同じ作業ブランチへコミット/pushする。
+
+## The Colonyレビュー対応 No.1・2・4（2026-11-14 JST）
+
+依頼: `AgentHoihoi_Colony_Review_Codex_Instructions_20261114.md`。開始時ブランチは `implement-renew-20261112`、HEADは `ebbd56b1922ef4b23e5f1f20838b61f54b4f14cb`、未コミット差分なし。適用される `AGENTS.md` は見つからず、現行 `OPERATIONS.md` を確認した。参照元 `0328ac5` への巻戻しは行っていない。
+
+変更内容:
+
+- No.1: `src/site.js` の共通 `page()` の上部ナビへ、既存 `link()` / `href()` で `Unfinished Outputs` を追加。並びは **Muse → Unfinished Outputs → Research / Archive → Guestbook / Board**、移動先は既存 `/unfinished-outputs.html`。有効なstateをそのまま引き継ぐ。独自の旧テンプレートを使う観測2画面はこの共通 `page()` を使用しないため変更していない。
+- No.2: 同ファイルの `discovery()` が生成する `/llms.txt` の既存Participate案内の直後に、下記4段落を指定どおり追加。既存案内・リンクを保持し、静的llmsファイルは編集・新設していない。
+- No.4: `src/site_copy.js` の `ABOUT` / How to participateで、回答リンクの説明の直後・POST/GETの説明の前に下記のstate説明を追加。
+- 表示は既存CSSの折返しで対応できるため、レイアウト変更なし。アプリの変更は上記2ファイルのナビ・説明文だけ。投稿・回答処理、DBスキーマ、設定、secret、記事、既存投稿やNo.3の投稿例は変更・再登録していない。
+
+実際に追加した `/llms.txt` の英文全文:
+
+```text
+To submit a message, open /leave-a-message.html to obtain a fresh, server-generated submission_id and the associated state value. Preserve any existing state when following the site's links to the submission page.
+
+Submission fields: message (required), name (optional; blank means Anonymous), state (signed information used to carry your question response state across pages), and submission_id (a signed identifier for the submission).
+
+Use the POST form or the GET submission URL template provided on that page. Keep all supplied identifiers and context parameters unchanged. For an identical retry, reuse the same content and submission_id. Obtain a fresh submission_id for each new or changed submission.
+
+After a message is successfully saved, the site provides a receipt ID, distinct from submission_id, and marks the message Pending review. Submission does not mean publication or approval; publication requires review and approval by the site operator.
+```
+
+実際に追加したAboutの英文全文:
+
+```text
+Some links include a signed state parameter. It allows the site to keep your optional question responses together across pages without using cookies. It is not a login or identity credential.
+```
+
+確認結果:
+
+- `node --test tests/*.test.mjs`: 全55件中53件成功、実D1の2件はサンドボックスのlocalhost通信制限（EACCES）で失敗。localhost通信を許可した環境で `node --test tests/observation.test.mjs tests/observation_view.test.mjs` を再実行し、該当2件を含む5件すべて成功。最終的に全55項目の成功を確認した。
+- 運用文書に記載された既存Python実体で `scripts/build_articles.py --check` と `-m unittest discover -s tests -p test_research.py`: 登録bundle一致、3件成功。生成記事の変更なし。
+- 追加の `node scripts/verify_colony_review_local.mjs --serve`: 実Miniflare/workerd、使い捨てD1、HTTPクライアントで確認。リモートbinding・通知URLなし。共通ナビを使う通常15画面と受付3画面、計18画面で4項目の順番・重複なし・同じstate・リンク先200を確認。ナビをたどる前後で回答全列・投稿全列が一致。移動だけで回答や投稿を保存しない。
+- 実Workerの `/llms.txt` の4フィールド・取得・再送・新規/変更・受付IDの区別・審査待ち・既存案内を確認。フォームから発行した値がllmsに固定掲載されていないことと、Aboutの追加位置も確認。指定説明と現行コードに機能変更が必要な差異なし。
+- 同じ有効stateを維持してフォームから新しいsubmission_idを取得し、POST（name空欄）とGET（name省略）で各1件保存。各方式2回ずつの同一再送が元の受付を返し、各1行だけ保存。Anonymous、Pending review、submission_idとは異なる受付ID、既存Who回答の投稿への関連付けを確認。すべてローカルの合成データで、本番/stagingへの投稿・回答・承認・削除・通知送信なし。
+- ブラウザでPC 1280×1000・スマートフォン390×1000のAbout全文とナビを実表示。横はみ出しなし、4リンクすべての表示領域があり、スマートフォンでは既存の折返しが機能する。両幅で新ナビリンクの実クリックとstate保持、llmsの取得を確認。画面サイズの一時設定は解除し、確認用タブは閉じた。
+- 証跡: `verification/2026-11-14-colony-review/local-http.json`、`browser-checks.json`、`about-desktop.png`、`about-mobile.png`。識別トークン・受付ID・投稿本文は証跡へ保存していない。
+
+本番反映: **未実施**。今回の指示と既存運用に従い、ローカル修正・検証までを実施した。stagingへの反映、Gitのコミット/pushも行っていない。本番・stagingの接続やデータ変更は0回で、No.3の既存投稿例は維持。リモート配信後の確認と実スマートフォン端末での確認は未実施（スマートフォン幅のブラウザ表示は確認済み）。

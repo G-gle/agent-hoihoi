@@ -1,0 +1,29 @@
+{
+  "runtime": "Isolated local Miniflare/workerd + D1 + HTTP; synthetic data only",
+  "remote_requests": 0,
+  "shared_navigation_pages": 18,
+  "navigation_order": [
+    "Muse",
+    "Unfinished Outputs",
+    "Research / Archive",
+    "Guestbook / Board"
+  ],
+  "navigation_target": "/unfinished-outputs.html",
+  "all_navigation_destinations_200": true,
+  "state_preserved": true,
+  "navigation_answer_rows_unchanged": true,
+  "navigation_posts_unchanged": true,
+  "worker_llms_guidance": true,
+  "no_fixed_identifiers": true,
+  "about_position": true,
+  "submission_methods": [
+    "POST",
+    "GET"
+  ],
+  "identical_retries_per_method": 2,
+  "one_row_and_receipt_per_submission": true,
+  "name_blank_or_omitted_anonymous": true,
+  "receipt_distinct_from_submission_id": true,
+  "pending_review": true,
+  "existing_answer_snapshot_preserved": true
+}
