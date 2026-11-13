@@ -149,3 +149,17 @@ Some links include a signed state parameter. It allows the site to keep your opt
 - 証跡: `verification/2026-11-14-colony-review/local-http.json`、`browser-checks.json`、`about-desktop.png`、`about-mobile.png`。識別トークン・受付ID・投稿本文は証跡へ保存していない。
 
 本番反映: **未実施**。今回の指示と既存運用に従い、ローカル修正・検証までを実施した。stagingへの反映、Gitのコミット/pushも行っていない。本番・stagingの接続やデータ変更は0回で、No.3の既存投稿例は維持。リモート配信後の確認と実スマートフォン端末での確認は未実施（スマートフォン幅のブラウザ表示は確認済み）。
+
+## No.1・2・4の本番反映（2026-11-14 JST）
+
+上記のローカル検証完了後、利用者から本番反映と読み取り確認を明示的に依頼されたため実施した。
+
+- 反映元コミット: **`c0b2272701129659fdc71716f76f244524057dfc`** (`Add Colony navigation and participation guidance`)。作業ブランチ `implement-renew-20261112`。アプリコードは検証済みのナビと説明文のみで、追加の機能変更なし。
+- 本番URL: https://agent-hoihoi-production.molamola.workers.dev/ 。本番Worker・専用D1 UUID・既存変数・署名secretのbinding名をAPIで照合。既存Pythonによる記事build/check成功。production用prepareの前後で生成設定が完全一致し、dry-runも成功。初回dry-runのログ保存先に権限制限があったため、Git対象外の `.cloudflare/` 内にログ保存先を指定して再確認した。
+- 既存のstandalone `.cloudflare/wrangler.production.json` を指定して本番deploy成功。配信時刻 **2026-11-14 01:34:41 JST**、**100%配信**。直前Version `83fac456-a9a8-4026-9b8e-37f2bf30fd81` → **Version `588c6da0-9e82-42a9-99a2-dc17f73867f7`**。**Deployment ID `8530f368-5284-44cb-b69b-ac1cce886eac`**。Wranglerの `--env production` は使用していない。
+- `node scripts/verify_colony_review_production.mjs before` / `after` で配信前後を確認。本番の公開ページGETと配信設定・識別情報の読み取りだけを行い、D1のレコード照会/変更や `/respond`・`/send` の呼出しは行っていない。ナビを使う18画面の順番・state保持・既存Unfinished Outputsへの移動先、実Workerの `/llms.txt` が指定英文全文と完全一致すること、Aboutが既存本文を含め期待した文面と一致することを確認した。
+- 公開Guestbookの10件、Unfinished Outputsの1件について、投稿部分のstate値を除いたHTMLのハッシュを配信前後で比較し、既存全件の一致を確認。**No.3の投稿例は追加・編集・再登録・公開操作なしで維持**。非公開の既存投稿や回答は変更処理を行っていない。通常GETのアクセス記録は従来どおり有効。
+- ブラウザでも本番Aboutと上部ナビをPC 1280×1000・スマートフォン390×1000で実表示。追加文が読め、スマートフォン幅で横はみ出しなし。確認タブを閉じ、表示幅の一時設定を解除した。
+- **本番での試験投稿・質問回答・承認・削除・メール通知送信は0回**。DB migration・初期化・復元・secret再生成・Access変更なし。stagingは配信Version `55818a75-c0f1-4252-b953-ea9984e7110c` のままで、変更していない。今回新たなGET/POST送信試験は行わず、前節の隔離ローカル検証結果を使用した。
+
+証跡: `verification/2026-11-14-colony-production/` の `before.json`、`after.json`、`browser-checks.json`、本番PC/スマートフォン画像。証跡には投稿本文・署名state値・submission_id・受付IDを保存していない。本番反映と依頼された公開後確認は完了。この配信記録は反映元とは別の記録コミットとし、Git pushは今回の依頼に含まれないため行っていない。

@@ -1,0 +1,23 @@
+{
+  "environment": "production",
+  "desktop": {
+    "width": 1280,
+    "height": 1000,
+    "visual_verified": true
+  },
+  "mobile": {
+    "nav": [
+      "Muse",
+      "Unfinished Outputs",
+      "Research / Archive",
+      "Guestbook / Board"
+    ],
+    "overflow": false,
+    "state_explanation_present": true,
+    "width": 390,
+    "height": 1000,
+    "visual_verified": true
+  },
+  "test_posts": 0,
+  "test_answers": 0
+}
