@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { cloudflare,verifiedDatabase } from './cloudflare_api.mjs';
 import { readTargetConfig } from './deployment_targets.mjs';
 const environment=process.argv[2],label=process.argv[3]??'prepublish';
-if(!['staging','production'].includes(environment)||!['prepublish'].includes(label))throw new Error('Invalid backup target');
+if(!['staging','production'].includes(environment)||!['prepublish','receipt-20261116'].includes(label))throw new Error('Invalid backup target');
 const api=await cloudflare(),target=await verifiedDatabase(api,environment);await readTargetConfig(environment);
 const output=`.cloudflare/private/${environment}-${label}.sql`;
 try{await access(output);throw new Error('Backup already exists; do not overwrite');}catch(error){if(error.code!=='ENOENT')throw error;}

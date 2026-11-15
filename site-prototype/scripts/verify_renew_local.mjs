@@ -39,7 +39,7 @@ const url=await mf.ready;
 const db=await mf.getD1Database('DB');
 const count=async table=>(await db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n;
 try {
-  for(const name of ['0001_environment_check.sql','0002_page_requests.sql','0003_guestbook.sql','0004_article_page_requests.sql','0005_participation.sql','0006_registered_article_logs.sql']) {
+  for(const name of ['0001_environment_check.sql','0002_page_requests.sql','0003_guestbook.sql','0004_article_page_requests.sql','0005_participation.sql','0006_registered_article_logs.sql','0007_guestbook_published_at.sql']) {
     const statements=(await readFile(path.join(root,'migrations',name),'utf8')).replace(/--[^\n]*/g,'').split(';').map(s=>s.trim()).filter(Boolean);
     await db.batch(statements.map(sql=>db.prepare(sql)));
   }

@@ -1,0 +1,13 @@
+{
+  "node_suite": {"total": 61, "passed_in_sandbox": 59, "localhost_restricted": 2, "restricted_cases_passed_on_retry": 2},
+  "localhost_retry": {"command": "node --test tests/observation.test.mjs tests/observation_view.test.mjs", "passed": 5},
+  "final_receipt_and_participation": {"command": "node --test tests/receipt.test.mjs tests/participation.test.mjs", "passed": 22},
+  "python_research": {"passed": 3},
+  "article_bundle_check": true,
+  "production_dry_run": true,
+  "backup_before_migration": {"local_restore": true, "all_existing_columns_preserved_after_local_migration": true, "posts": 13, "answers": 94, "raw_logs": 963, "daily_rows": 131, "gate_rows": 1},
+  "timestamp_assertions": "Approval time is bounded by the database clock before/after the operation, avoiding cross-clock resolution differences on Windows.",
+  "runtime_evidence": "local-runtime.json",
+  "remote_test_submissions": 0,
+  "remote_moderation_operations": 0
+}

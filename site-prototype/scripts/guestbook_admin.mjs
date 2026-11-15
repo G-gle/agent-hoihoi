@@ -16,7 +16,7 @@ export function adminQuery(action, options = {}) {
   if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(options.id ?? "")) throw new Error("Specify one UUID with --id. Bulk deletion is not supported.");
   if (options.limit) throw new Error("--limit is only valid with pending.");
   return { sql: action === "approve"
-    ? "UPDATE guestbook_posts SET status = 'approved' WHERE id = ? AND status <> 'approved' RETURNING id, status"
+    ? "UPDATE guestbook_posts SET status = 'approved', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND status <> 'approved' RETURNING id, status"
     : action === "reject" ? "UPDATE guestbook_posts SET status = 'rejected' WHERE id = ? AND status <> 'rejected' RETURNING id, status"
     : "DELETE FROM guestbook_posts WHERE id = ? RETURNING id, status", params: [options.id] };
 }

@@ -6,7 +6,7 @@ export function database({migrate=true}={}) {
   sqlite.exec('PRAGMA foreign_keys=ON');
   const apply=name=>sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   for(const name of ['0001_environment_check.sql','0002_page_requests.sql','0003_guestbook.sql','0004_article_page_requests.sql'])apply(name);
-  if(migrate)for(const name of ['0005_participation.sql','0006_registered_article_logs.sql'])apply(name);
+  if(migrate)for(const name of ['0005_participation.sql','0006_registered_article_logs.sql','0007_guestbook_published_at.sql'])apply(name);
   const db={sqlite,apply,failRead:false,failWrite:false,loseWriteResponse:false,
     withSession(mode){if(mode!=='first-primary')throw new Error('Must use primary');return db;},
     prepare(sql){

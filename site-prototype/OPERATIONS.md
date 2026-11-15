@@ -1,6 +1,6 @@
 # AgentHoihoi 現行運用
 
-2026-11-12更新。この文書と `IMPLEMENTATION_20261112.md` が今回以降の入口。過去のPhase文書・Research文書のCookie必須、500文字、固定完了画面、旧記事登録元の説明は履歴であり、現行手順には使わない。
+2026-11-16更新。この文書と `IMPLEMENTATION_20261112.md` が今回以降の入口。受付のHTML/JSON契約、公開日時、IDの用途、今後のレビュー項目は [RECEIPT_STATUS.md](RECEIPT_STATUS.md) を参照する。過去のPhase文書・Research文書のCookie必須、500文字、固定完了画面、旧記事登録元の説明は履歴であり、現行手順には使わない。
 
 作業場所は `D:/Users/molamola/app/Agent_hoihoi_renew/repository/site-prototype`。本番とstagingの対応は `scripts/deployment_targets.mjs` に固定し、既存CLIが照合する。認証値はWranglerの既存認証を使用する。秘密値・受付ID・投稿本文・自由文のGET URL全体をGitや公開ログに保存しない。
 
@@ -47,7 +47,7 @@ node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config .cloudflare
 node node_modules/wrangler/bin/wrangler.js deploy --config .cloudflare/wrangler.production.json
 ```
 
-通常の記事追加にDB migrationは不要。初回更新の `0005_participation.sql` と `0006_registered_article_logs.sql` は一度だけ適用する。適用履歴・現在スキーマを先に確認する。Worker単位のAccess設定を維持し、stagingは一般公開しない。
+通常の記事追加にDB migrationは不要。初回更新の `0005_participation.sql` と `0006_registered_article_logs.sql`、受付確認改善の `0007_guestbook_published_at.sql` は一度だけ適用する。適用履歴・現在スキーマを先に確認する。Worker単位のAccess設定を維持し、stagingは一般公開しない。
 
 署名用 `PARTICIPATION_SECRET` は環境ごとに専用secretとして設定する。既存secretを再生成するとstateと送信情報が無効になるため、通常のデプロイで変更しない。初回のみ `node scripts/set_participation_secret.mjs staging` または `production`。値は出力・ファイル保存しない。通知secretは既存のまま。
 
@@ -63,6 +63,8 @@ node scripts/guestbook_admin.mjs delete --env production --remote --id $postId
 ```
 
 通常投稿と返信はどちらも確認後に公開する。公開番号とUUIDと受付IDは異なる。親の手動削除では返信を残し、返信先だけNULLにする。返信タグ・回答スナップショット・返信自身の受付情報は保持される。削除した投稿の受付は見つからなくなる。専用の削除跡は表示しない。
+
+approveは未公開から公開への切替と同じUPDATEで公開日時を記録する。公開済みへの再実行では更新しない。rejectはDBの最終公開日時を保持するが、受付JSONでは日時・URLともnull。再公開時はその切替日時に更新する。既存の正確な公開日時が不明な投稿はnullを維持する。
 
 新規保存が確認された処理だけが既存GAS通知を1回試行する。同じ送信の再試行では再通知しない。保存後にWorker自体が失われた場合まで通知到達を保証するキューは追加していない。通知失敗でも保存は成功のまま。
 
