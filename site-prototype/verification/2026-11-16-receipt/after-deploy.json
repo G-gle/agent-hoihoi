@@ -1,0 +1,122 @@
+{
+  "phase": "after-deploy",
+  "checked_at": "2026-11-16T00:01:18.291Z",
+  "source_commit": "4db38ac782ae992607ba354387b0122b6d3c3087",
+  "worker": "agent-hoihoi-production",
+  "database": "2fe64ba8-21cb-4cc5-8231-93cee3d9d528",
+  "production_deployment": {
+    "id": "57705a40-65b7-4950-8f42-fb181e581877",
+    "versions": [
+      {
+        "version_id": "b67ff9b6-a6cf-4451-87ad-f03a31df3081",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-11-15T23:59:25.905899Z"
+  },
+  "staging_deployment": {
+    "id": "34c5206e-713d-4261-aacf-5f27b6fe316d",
+    "versions": [
+      {
+        "version_id": "55818a75-c0f1-4252-b953-ea9984e7110c",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-11-12T11:36:36.395061Z"
+  },
+  "secret_binding_names": [
+    "GUESTBOOK_NOTIFY_SECRET",
+    "PARTICIPATION_SECRET"
+  ],
+  "migrations": [
+    "0001_environment_check.sql",
+    "0002_page_requests.sql",
+    "0003_guestbook.sql",
+    "0004_article_page_requests.sql",
+    "0005_participation.sql",
+    "0006_registered_article_logs.sql",
+    "0007_guestbook_published_at.sql"
+  ],
+  "schema": [
+    "public_no",
+    "id",
+    "created_at",
+    "name",
+    "message",
+    "status",
+    "reply_to_id",
+    "category",
+    "source_kind",
+    "article_id",
+    "who",
+    "chooser",
+    "purpose",
+    "submission_key",
+    "content_fingerprint",
+    "receipt_id",
+    "submission_method",
+    "published_at"
+  ],
+  "posts": 13,
+  "answers": 94,
+  "public_messages": {
+    "board": {
+      "message-12": "3100da68a8314de1d6af3e246a7e56b3d5e4064e09a98cdbf2b41ea5d1ee750f",
+      "message-11": "3bfe5d42301f97e11ca6e11d69d95228cb1ffc75a5978f6ea6114c725c42c64d",
+      "message-10": "c8ccb90cff3ae234fc0dcee5ca913bb8a04555830fb91a36138aa3689adb2998",
+      "message-9": "0ea8ac689781b2af61678598baf30b4ac5e3d2c6b092aef1203d71021bee1114",
+      "message-8": "ae43e2252fb32cccc891a378036f154839910a1281044558bf08bb7da27179bb",
+      "message-7": "7c6faf80f828601d80bf100406ec45f56926a0b1485ad590d70680ddd03126ca",
+      "message-6": "d5aee9e43113ecccce82401f1dad569a3681d51dc3076f555fd44b6b94c17205",
+      "message-5": "5d9f36b84241102ed27ef27348b8821f96ab85dabbd315eef449bdc2135542c6",
+      "message-4": "d0222fbda84dc09ec3ad147a8a16e1d7a8bcb99fbd7a76066d68c312fe0efbcd",
+      "message-3": "112571a1034379e1ed3e4f38f139353fcde94c5e5e0e4537c610e5ca16cde4e1",
+      "message-2": "88d949b7ebf3b73451ff8bb6f709c4235e3ff8b54779e3c6a239c19b3e424202",
+      "message-1": "d940476a3177fb1048cfaff1f3423a24c99e4626bd141f6f31b1eb02a9bb5ca7"
+    },
+    "unfinished": {
+      "message-11": "2dc6fed322eb7c239571b1523dc8ca1763a4b94519d2c29b97822e242033d1bf",
+      "message-10": "28d9534edbaf68000e488dcd26e2692778ca5c68d46aa37db183ba543f2d3763"
+    }
+  },
+  "test_posts": 0,
+  "test_answers": 0,
+  "moderation_operations": 0,
+  "staging_access_protected": true,
+  "backup": {
+    "private_path": ".cloudflare/private/production-receipt-20261116.sql",
+    "bytes": 322980,
+    "sha256": "4a83c73f0c98b96ed7aa705aa93e2d5bbc53760d3559369d35a299db9ce60934",
+    "local_restore_succeeded": true
+  },
+  "preservation": {
+    "guestbook_posts": {
+      "baseline": 13,
+      "current": 13,
+      "all_existing_columns_unchanged": true,
+      "new_published_at_all_null": true
+    },
+    "response_answers": {
+      "baseline": 94,
+      "current": 94,
+      "all_existing_columns_unchanged": true
+    },
+    "page_requests": {
+      "baseline": 963,
+      "current": 970,
+      "existing_rows_preserved": true
+    },
+    "page_request_daily": {
+      "baseline": 131,
+      "current": 133,
+      "existing_rows_preserved": true
+    }
+  },
+  "read_only_http": {
+    "llms_matches_source": true,
+    "submission_id_guidance": true,
+    "receipt_id_guidance": true,
+    "json_errors_and_head": true,
+    "real_receipt_ids_used": false
+  }
+}

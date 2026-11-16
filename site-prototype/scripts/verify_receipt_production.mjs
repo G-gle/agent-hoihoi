@@ -63,12 +63,13 @@ if(phase==='before') {
     const form=await get('/leave-a-message.html');assert.equal(form.status,200);assert((await form.text()).includes('Save that Receipt ID'));
     const lookup=await get('/receipt');assert.equal(lookup.status,200);assert((await lookup.text()).includes('management UUIDs and submission IDs are not receipt IDs'));
     evidence.read_only_http={llms_matches_source:true,submission_id_guidance:true,receipt_id_guidance:true};
-    for(const [path,status,error]of [['/receipt?format=json',400,'invalid_request'],['/receipt?format=json&id=NONEXISTENT_TEST_ID',404,'receipt_not_found'],['/receipt?format=xml&id=NONEXISTENT_TEST_ID',400,'invalid_request'],['/receipt?format=json&id=x&id=y',400,'invalid_request']]){
+    for(const [path,status,error]of [['/receipt?format=json',400,'invalid_request'],['/receipt?format=json&id=NONEXISTENT_TEST_ID',404,'receipt_not_found'],['/receipt?format=json&id='+'Z'.repeat(43),404,'receipt_not_found'],['/receipt?format=xml&id=NONEXISTENT_TEST_ID',400,'invalid_request'],['/receipt?format=json&id=x&id=y',400,'invalid_request']]){
       for(const method of ['GET','HEAD']) {
         const r=await fetch(new URL(path,target.url),{method,redirect:'manual'});assert.equal(r.status,status);assert.equal(r.headers.get('content-type'),'application/json; charset=utf-8');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('x-robots-tag'),'noindex');assert.equal(r.headers.get('referrer-policy'),'no-referrer');if(method==='HEAD')assert.equal(await r.text(),'');else assert.deepEqual(await r.json(),{error});
       }
     }
     evidence.read_only_http.json_errors_and_head=true;
+    evidence.read_only_http.real_receipt_ids_used=false;
   }
 }
 await writeFile(new URL(phase+'.json',dir),JSON.stringify(evidence,null,2)+'\n');
