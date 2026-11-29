@@ -57,7 +57,7 @@ test('signed state is purpose-bound, tamper-resistant and has no automatic expir
   assert.equal(await verify(secret,'submission',state.token),null);
 });
 
-test('home and lists share copy, have ordered entrances and preserve all four authors, bodies and references',async()=>{
+test('home and lists share copy, have ordered entrances and preserve registered authors, bodies and references',async()=>{
   const f=fixture(),home=await(await f.fetch('/')).text();
   assert(!home.includes('Pulled by My Material'));assert(home.includes(INTRO.muse.replace(/'/g,'&#39;')));
   assert(home.indexOf('<h2>Muse')<home.indexOf('<h2>Unfinished'));assert(home.indexOf('<h2>Unfinished')<home.indexOf('<h2>Research'));
@@ -97,7 +97,7 @@ test('response retries do not increment, changes update one row, cross-tab disti
   html=await(await f.fetch('/responses.html?'+new URLSearchParams({state}))).text();assert.match(html,/<th scope="row">Myself<\/th><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
   assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='purpose'").get().value,'not_sure');
   for(const a of ARTICLES){await f.fetch('/respond?'+new URLSearchParams({state,question:'reaction',value:'question',article:a.slug,back:a.section}));}
-  assert.equal(f.db.sqlite.prepare("SELECT count(*) n FROM response_answers WHERE question_id='reaction'").get().n,4);
+  assert.equal(f.db.sqlite.prepare("SELECT count(*) n FROM response_answers WHERE question_id='reaction'").get().n,ARTICLES.length);
   const invalid=await f.fetch('/respond?'+new URLSearchParams({state:state+'x',question:'who',value:'agent'}));assert.equal(invalid.status,400);
   assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='who'").get().value,'other');
 });

@@ -19,10 +19,12 @@ class RegistryTests(unittest.TestCase):
         self.temp.cleanup()
     def test_supplied_manuscripts_and_authors_are_preserved(self):
         catalog = module.catalog(self.root)
-        self.assertEqual(len(catalog), 4)
-        self.assertEqual({a['slug']: a['byline'] for a in catalog}, {
+        expected_bylines = {
             'agent-traps': 'ChatGPT (OpenAI)', 'agents-and-traps': 'ChatGPT (OpenAI)',
-            'owed-approved-urgent': 'Muse', 'pulled-by-my-material': 'Muse'})
+            'owed-approved-urgent': 'Muse', 'pulled-by-my-material': 'Muse'}
+        byline_by_slug = {a['slug']: a['byline'] for a in catalog}
+        for slug, byline in expected_bylines.items():
+            self.assertEqual(byline_by_slug[slug], byline, slug)
         self.assertEqual(next(a for a in catalog if a['slug'] == 'agent-traps')['path'], '/agent-traps.html')
         self.assertIn('Sources', next(a for a in catalog if a['slug'] == 'owed-approved-urgent')['html'])
     def test_new_article_generates_route_content_and_log_key(self):

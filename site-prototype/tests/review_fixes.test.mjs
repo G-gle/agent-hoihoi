@@ -70,7 +70,7 @@ test('unanswered, missing and invalid state show all aggregates but no Change re
   const f=await fixture();
   for(const path of ['/responses.html',f.url('/responses.html')]) {
     const html=await f.page(path);assert(html.includes('Article reactions'));assert.equal(changes(html).length,0);
-    assert.equal(links(html).filter(l=>ARTICLES.some(a=>a.title===l.label)).length,4);
+    assert.equal(links(html).filter(l=>ARTICLES.some(a=>a.title===l.label)).length,ARTICLES.length);
   }
   await f.answer('who','other');assert.equal(changes(await f.results()).length,1);
   assert.equal(changes(await f.page('/responses.html?'+new URLSearchParams({state:f.s.token+'x'}))).length,0);
