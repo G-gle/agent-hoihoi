@@ -56,6 +56,8 @@ test("durable totals, single UTC snapshot, 30-day bounds, omitted missing dates,
     assert.match(overviewHTML, /<h1>Something seems to have stopped by\.<\/h1>/);
     assert.match(overviewHTML, /Recorded requests to this page/);
     assert.match(overviewHTML, /We can't tell that much\. But we do know that a request was made\./);
+    // The rendered detail uses today's UTC date, separate from the fixed snapshot cases.
+    await db.prepare("INSERT OR IGNORE INTO page_request_daily VALUES (date('now'), 'guestbook', 1)").run();
     const detail = await handleObservation(request("/observations-detail.html"), env);
     assert.equal(detail.headers.get("x-robots-tag"), "noindex");
     const html = await detail.text();
