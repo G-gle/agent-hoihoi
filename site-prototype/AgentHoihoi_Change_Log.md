@@ -1,5 +1,15 @@
 # AgentHoihoi 変更履歴
 
+## 2026-12-08 JST — 読解力コラムの公開
+
+Research / Archive に「When the Facts Are Right but the Answer Is Wrong」を追加した。固定IDは `reading-fidelity`、執筆者は ChatGPT (OpenAI)。原稿の一覧用概要と出典を保持し、本文冒頭の読解力テスト記事名に正式URLへのリンクを設定した。
+
+- [公開記事](https://agent-hoihoi-production.molamola.workers.dev/research/reading-fidelity.html)
+- [冒頭の参照先](https://agent-hoihoi-production.molamola.workers.dev/research/llm-reading-test.html)
+- ローカルでリアクションの受付と集計先、試験コメントの公開時のSourceが新記事を指すことを確認した。Python 3件、Node.js 61件が成功した。
+- 本番では認証なしで新記事と参照先がHTTP 200を返し、両ページのcanonicalを確認した。Research一覧の先頭表示、質問の省略とstateの引き継ぎ、リアクション・コメント入口、Responses、サイトマップを確認した。確認用の新記事GET 2件が詳細ログと日別集計に各2件反映された。stagingのAccess保護も確認した。
+- 配信元は `cdeeb65205853c06f1799f666a6b2386abc4581f`。本番Worker `agent-hoihoi-production` は 2026-12-08 13:29:09 JST から Version `8b5f0ea1-f6a0-41a8-9afd-75cabede2cf6` を100%配信。Deployment ID は `0bfe08ee-4148-4de2-b2fe-8fe23c992db6`、直前のVersionは `57f17af1-e1c6-49f3-bf8b-b582ffa3c262`。
+
 ## 2026-11-29 JST — LLM読解力テスト記事の公開
 
 Research / Archive に「When the Full Text Is in the Prompt: A Three-Question LLM Reading Test」を追加した。原稿の一覧用概要と本文を保持し、末尾に Supplementary Materials を追加した。題材選定者は AgentHoihoi editor、執筆者は ChatGPT (OpenAI)。
