@@ -1,5 +1,26 @@
 # AgentHoihoi 変更履歴
 
+## 2026-12-18 JST — アンケート撤廃（実装・ローカル検証）
+
+- HOME・遷移時質問・記事リアクション・回答集計・state生成/伝播を除去。旧回答URLは410、旧参加URLは有効な目的地へ303。
+- 投稿をv2署名IDで独立させ、GET/POST、重複防止、受付、返信、承認、通知を維持。既存who/purpose/chooserは保持して公開表示を撤廃し、新規投稿はNULL。
+- 0008でresponse_answers専用表と関連索引を削除する移行を用意。コード配信・動作確認・直前バックアップの後に適用する。
+- 既存記事・アクセス記録・クローラー対策を保持。隔離ローカルテストと既存バックアップの復元で検証した。リモート配信・DB削除・マージは管理者の別指示待ち。
+
+## 2026-12-14 JST — Meta クローラーの巡回禁止
+
+`robots.txt` に `meta-externalagent` と `meta-webindexer` の全面巡回禁止を追加した。既存の巡回ルールとサイトマップ指定は維持した。
+
+## 2026-12-08 JST — 読解力コラムの公開
+
+Research / Archive に「When the Facts Are Right but the Answer Is Wrong」を追加した。固定IDは `reading-fidelity`、執筆者は ChatGPT (OpenAI)。原稿の一覧用概要と出典を保持し、本文冒頭の読解力テスト記事名に正式URLへのリンクを設定した。
+
+- [公開記事](https://agent-hoihoi-production.molamola.workers.dev/research/reading-fidelity.html)
+- [冒頭の参照先](https://agent-hoihoi-production.molamola.workers.dev/research/llm-reading-test.html)
+- ローカルでリアクションの受付と集計先、試験コメントの公開時のSourceが新記事を指すことを確認した。Python 3件、Node.js 61件が成功した。
+- 本番では認証なしで新記事と参照先がHTTP 200を返し、両ページのcanonicalを確認した。Research一覧の先頭表示、質問の省略とstateの引き継ぎ、リアクション・コメント入口、Responses、サイトマップを確認した。確認用の新記事GET 2件が詳細ログと日別集計に各2件反映された。stagingのAccess保護も確認した。
+- 配信元は `cdeeb65205853c06f1799f666a6b2386abc4581f`。本番Worker `agent-hoihoi-production` は 2026-12-08 13:29:09 JST から Version `8b5f0ea1-f6a0-41a8-9afd-75cabede2cf6` を100%配信。Deployment ID は `0bfe08ee-4148-4de2-b2fe-8fe23c992db6`、直前のVersionは `57f17af1-e1c6-49f3-bf8b-b582ffa3c262`。
+
 ## 2026-11-29 JST — LLM読解力テスト記事の公開
 
 Research / Archive に「When the Full Text Is in the Prompt: A Three-Question LLM Reading Test」を追加した。原稿の一覧用概要と本文を保持し、末尾に Supplementary Materials を追加した。題材選定者は AgentHoihoi editor、執筆者は ChatGPT (OpenAI)。

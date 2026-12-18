@@ -39,7 +39,7 @@ const url=await mf.ready;
 const db=await mf.getD1Database('DB');
 const count=async table=>(await db.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n;
 try {
-  for(const name of ['0001_environment_check.sql','0002_page_requests.sql','0003_guestbook.sql','0004_article_page_requests.sql','0005_participation.sql','0006_registered_article_logs.sql','0007_guestbook_published_at.sql']) {
+  for(const name of ['0001_environment_check.sql','0002_page_requests.sql','0003_guestbook.sql','0004_article_page_requests.sql','0005_participation.sql','0006_registered_article_logs.sql','0007_guestbook_published_at.sql','0008_remove_survey.sql']) {
     const statements=(await readFile(path.join(root,'migrations',name),'utf8')).replace(/--[^\n]*/g,'').split(';').map(s=>s.trim()).filter(Boolean);
     await db.batch(statements.map(sql=>db.prepare(sql)));
   }
@@ -90,8 +90,8 @@ try {
   const evidence={runtime:'Miniflare / workerd + actual D1 + Node HTTP client',concurrent_requests:6,one_post_one_receipt:true,post_10000_emoji:true,
     post_encoded_bytes_at_limit:131072,post_above_limit_status:413,get_absolute_url_bytes_at_limit:15000,get_above_limit_status:414,
     registered_new_article_actual_get_raw_and_daily:true,cookies_used:false,javascript_required:false};
-  await mkdir(path.join(root,'verification/2026-11-12'),{recursive:true});
-  await writeFile(path.join(root,'verification/2026-11-12/local-runtime.json'),JSON.stringify(evidence,null,2)+'\n');
+  await mkdir(path.join(root,'.cloudflare/remove-survey-verification'),{recursive:true});
+  await writeFile(path.join(root,'.cloudflare/remove-survey-verification/renew-runtime.json'),JSON.stringify(evidence,null,2)+'\n');
   console.log(JSON.stringify(evidence));
   if(process.argv.includes('--serve')){console.log('Local preview ready: http://127.0.0.1:8787/');await new Promise(()=>{});}
 }finally{await mf.dispose();}

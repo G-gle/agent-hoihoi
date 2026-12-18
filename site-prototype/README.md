@@ -1,3 +1,7 @@
+## 2026年12月18日：アンケート撤廃（改修版）
+
+アンケート画面・回答登録・集計・遷移stateを廃止し、GET/POST投稿、返信、受付、公開管理、通知と観測を継続する。コード配信と専用テーブル削除（0008）は別段階。手順は [OPERATIONS.md](OPERATIONS.md)、受付仕様は [RECEIPT_STATUS.md](RECEIPT_STATUS.md) を参照。以下は旧版の実装履歴。
+
 ## 2026年11月12日：本体更新
 
 現行の作業・運用入口は [OPERATIONS.md](OPERATIONS.md)、今回の進行・公開状況・再開位置は [IMPLEMENTATION_20261112.md](IMPLEMENTATION_20261112.md) を参照してください。

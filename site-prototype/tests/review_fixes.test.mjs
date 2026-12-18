@@ -1,133 +1,98 @@
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import worker from '../src/worker.js';
 import { ARTICLES } from '../src/articles.generated.js';
+import { verify } from '../src/participation.js';
 import { database } from './sqlite_fixture.mjs';
-import { responseState } from '../src/participation.js';
 
 const origin='https://review.invalid',secret='synthetic-review-fixture-secret-only';
-const links=html=>[...html.matchAll(/<a[^>]+href="([^"]+)"[^>]*>([^<]*)<\/a>/g)]
-  .map(m=>({url:m[1].replace(/&amp;/g,'&'),label:m[2]}));
-const find=(html,label)=>{const match=links(html).find(l=>l.label===label);assert(match,'Missing '+label);return match.url;};
-const changes=html=>links(html).filter(l=>l.label==='Change response').map(l=>new URL(l.url,origin));
-async function fixture() {
-  const db=database(),s=await responseState(secret,'');
-  const env={DB:db,PARTICIPATION_SECRET:secret,SITE_ORIGIN:origin};
-  const get=path=>worker.fetch(new Request(new URL(path,origin)),env,{waitUntil(){}});
-  const page=async path=>(await get(path)).text();
-  const url=(path,params={})=>path+'?'+new URLSearchParams({state:s.token,...params});
-  const results=(back='home')=>page(url('/responses.html',{back}));
-  const answer=(question,value,article='')=>get(url('/respond',{question,value,article,edit:'1'}));
-  const count=()=>db.sqlite.prepare('SELECT count(*) AS n FROM response_answers').get().n;
-  return {db,s,get,page,url,results,answer,count};
-}
+const links=html=>[...html.matchAll(/<a[^>]+href="([^"]+)"/g)]
+  .map(m=>new URL(m[1].replace(/&amp;/g,'&'),origin));
+const fetch=(path,env={},method='GET')=>worker.fetch(new Request(new URL(path,origin),{method}),env,{waitUntil(){}});
+const noDatabase={get DB(){throw new Error('Route must not access D1');}};
+const oldState='?state=%FF&state=obsolete';
 
-test('HOME saves Who then visit in one unit and reaches Responses without counting retries',async()=>{
-  const f=await fixture(),home=await f.page(f.url('/'));
-  assert(home.includes('<h2 id="visitor-questions-title">Visitor questions</h2><h3>Who are you?</h3>'));
-  for(const text of ['Have you been here before?','First visit','Returning','question=visit'])assert(!home.includes(text));
-  assert.equal((home.match(/Selecting an answer records your response\. Participation is optional\./g)||[]).length,1);
-  let response=await f.get(find(home,'Agent'));
-  let html=await f.page(response.headers.get('location'));
-  assert(html.includes('<h2 id="visitor-questions-title">Visitor questions</h2><h3>Have you been here before?</h3>'));
-  assert(!html.includes('Who are you?'));assert(!html.includes('question=who'));
-  assert.equal((html.match(/Selecting an answer records your response\. Participation is optional\./g)||[]).length,1);
-  assert.equal(new URL(find(html,'First visit'),origin).searchParams.get('state'),f.s.token);
-  response=await f.get(find(html,'First visit'));
-  const destination=new URL(response.headers.get('location'),origin);
-  assert.equal(destination.pathname,'/responses.html');assert.equal(destination.hash,'#visit');
-  assert.equal(destination.searchParams.get('state'),f.s.token);
-  assert.equal(f.count(),2);
-  await f.get(find(html,'First visit'));await f.results();assert.equal(f.count(),2);
-  assert.equal(f.db.sqlite.prepare('SELECT count(DISTINCT response_group_id) AS n FROM response_answers').get().n,1);
-});
-
-test('HOME preserves either partial answer on skip and returns to Home when both are unanswered',async()=>{
-  const partial=await fixture(),home=await partial.page(partial.url('/'));
-  const response=await partial.get(find(home,'Agent')),html=await partial.page(response.headers.get('location'));
-  const skip=new URL(find(html,'Continue without answering'),origin);
-  assert.equal(skip.pathname,'/responses.html');assert.equal(skip.hash,'#who');assert.equal(partial.count(),1);
-  assert.equal(new URL(find(await partial.page(partial.url('/')),'First visit'),origin).searchParams.get('question'),'visit');
-  const f=await fixture(),unanswered=await f.page(f.url('/participate',{home:'1'}));
-  assert.equal(new URL(find(unanswered,'Continue without answering'),origin).pathname,'/');assert.equal(f.count(),0);
-});
-
-test('HOME renders only the current DB-unanswered question and stale steps never re-ask saved answers',async()=>{
-  const f=await fixture();
-  await f.answer('visit','not_sure');
-  let html=await f.page(f.url('/'));assert(html.includes('<h3>Who are you?</h3>'));assert(!html.includes('Have you been here before?'));
-  await f.get(find(html,'Other'));
-  html=await f.page(f.url('/'));assert(!html.includes('Visitor questions'));assert(!html.includes('question=who'));assert(!html.includes('question=visit'));
-  const stale=await f.get(f.url('/participate',{question:'who',home:'1'}));
-  assert.equal(stale.status,303);assert.equal(new URL(stale.headers.get('location'),origin).pathname,'/responses.html');assert.equal(f.count(),2);
-  const partial=await fixture();await partial.answer('who','other');
-  html=await partial.page(partial.url('/'));assert(html.includes('<h3>Have you been here before?</h3>'));assert(!html.includes('Who are you?'));
-  html=await partial.page(partial.url('/participate',{question:'who',home:'1'}));
-  assert(html.includes('<h3>Have you been here before?</h3>'));assert(!html.includes('Who are you?'));
-});
-
-test('unanswered, missing and invalid state show all aggregates but no Change response links',async()=>{
-  const f=await fixture();
-  for(const path of ['/responses.html',f.url('/responses.html')]) {
-    const html=await f.page(path);assert(html.includes('Article reactions'));assert.equal(changes(html).length,0);
-    assert.equal(links(html).filter(l=>ARTICLES.some(a=>a.title===l.label)).length,ARTICLES.length);
+test('retired routes return 410, including HEAD and malformed queries, without D1 or signing secret',async()=>{
+  for(const path of ['/respond','/respond?question=who&value=agent','/responses.html'+oldState,
+    '/participate','/participate?home=1','/participate?edit=1&question=who','/participate?to=/responses.html',
+    '/participate?to=https://example.com','/participate?to=//example.com','/participate?to=__proto__',
+    '/participate?to=/leave-a-message.html&to=/agent-traps.html']) {
+    for(const method of ['GET','HEAD','POST']) {
+      const r=await fetch(path,noDatabase,method);assert.equal(r.status,410,path);
+      assert.equal(r.headers.get('x-robots-tag'),'noindex');
+      if(method==='HEAD')assert.equal(await r.text(),'');
+    }
   }
-  await f.answer('who','other');assert.equal(changes(await f.results()).length,1);
-  assert.equal(changes(await f.page('/responses.html?'+new URLSearchParams({state:f.s.token+'x'}))).length,0);
-  assert.equal(f.count(),1);
 });
 
-test('Responses and lists share article entrances; unanswered and partially answered flows preserve destination and context',async()=>{
-  const f=await fixture();
-  for(const article of ARTICLES) {
-    const results=await f.results(article.section),list=await f.page(f.url('/'+article.section+'.html'));
-    const entry=find(results,article.title);assert.equal(entry,find(list,article.title));
-    const parsed=new URL(entry,origin);assert.equal(parsed.pathname,'/participate');
-    assert.equal(parsed.searchParams.get('article'),article.slug);assert.equal(parsed.searchParams.get('to'),article.path);
-    const question=await f.page(entry);assert(question.includes('<h1>Who are you?'));
-    const skip=new URL(find(question,'Continue without answering'),origin);
-    assert.equal(skip.pathname,article.path);assert.equal(skip.searchParams.get('state'),f.s.token);
-    assert.equal(skip.searchParams.get('back'),article.section);assert.equal(skip.searchParams.get('source'),article.section);
+test('legacy participation redirects only to registered articles and message context without D1',async()=>{
+  for(const a of ARTICLES) {
+    const params=new URLSearchParams({to:a.path,article:a.slug,source:a.section,state:'obsolete',question:'who',back:a.section});
+    for(const method of ['GET','HEAD']) {
+      const r=await fetch('/participate?'+params,noDatabase,method);
+      assert.equal(r.status,303);assert.equal(r.headers.get('location'),a.path);assert.equal(await r.text(),'');
+    }
   }
-  await f.answer('who','agent');
-  let html=await f.results('muse');assert.deepEqual(changes(html).map(u=>u.searchParams.get('question')),['who']);
-  const article=ARTICLES.find(a=>a.section==='research'),entry=find(html,article.title);
-  html=await f.page(entry);assert(html.includes('<h1>Who chose to visit this page?'));
-  assert((await f.page(entry)).includes('<h1>Who chose to visit this page?'));
-  let response=await f.get(find(html,'Myself'));html=await f.page(response.headers.get('location'));
-  assert(html.includes('<h1>Why are you here?'));
-  const skip=new URL(find(html,'Continue without answering'),origin);
-  assert.equal(skip.pathname,article.path);assert.equal(skip.searchParams.get('article'),article.slug);
-  assert.equal(skip.searchParams.get('back'),'muse');assert.equal(skip.searchParams.get('source'),'research');
-  assert((await f.page(entry)).includes('<h1>Why are you here?'));assert.equal(f.count(),2);
+  const reply=crypto.randomUUID(),params=new URLSearchParams({to:'/leave-a-message.html',article:'agent-traps',source:'research',reply,category:'unfinished_output',state:'obsolete',question:'purpose',value:'other',back:'research'});
+  const r=await fetch('/participate?'+params,noDatabase);
+  assert.equal(r.status,303);
+  const dest=new URL(r.headers.get('location'),origin);assert.equal(dest.pathname,'/leave-a-message.html');
+  assert.deepEqual(Object.fromEntries(dest.searchParams),{article:'agent-traps',source:'research',reply,category:'unfinished_output'});
 });
 
-test('fully answered Responses entries go straight to the correct article; direct URLs and sitemap remain direct',async()=>{
-  const f=await fixture();
-  for(const [q,v]of [['who','other'],['chooser','other'],['purpose','not_sure']])await f.answer(q,v);
-  const html=await f.results('research');
-  for(const article of ARTICLES) {
-    const response=await f.get(find(html,article.title));assert.equal(response.status,303);
-    const to=new URL(response.headers.get('location'),origin);assert.equal(to.pathname,article.path);
-    assert.equal(to.searchParams.get('state'),f.s.token);assert.equal(to.searchParams.get('back'),'research');
-    const direct=await f.get(article.path);assert.equal(direct.status,200);assert(!direct.headers.has('location'));
+test('normal pages have direct links and disregard old survey state without D1 or signing',async()=>{
+  for(const path of ['/','/index.html','/muse.html','/research.html','/about.html',...ARTICLES.map(a=>a.path)]) {
+    const response=await fetch(path+oldState,noDatabase);
+    assert.equal(response.status,200,path);
+    const html=await response.text();
+    assert.doesNotMatch(html,/Visitor questions|What did this leave you with\?|Change response|signed state parameter|name="state"/);
+    assert(!links(html).some(url=>url.origin===origin&&(url.searchParams.has('state')||['/respond','/participate','/responses.html'].includes(url.pathname))));
+    const plain=await (await fetch(path,noDatabase)).text();assert.equal(html,plain);
+    if(ARTICLES.some(a=>a.path===path)) {
+      const article=ARTICLES.find(a=>a.path===path);assert(html.includes(article.html.replace(/href="(?:\/)?leave-a-message\.html"/g,`href="/leave-a-message.html?article=${article.slug}&amp;source=${article.section}"`)));
+      assert(links(html).some(url=>url.pathname==='/leave-a-message.html'&&url.searchParams.get('article')===article.slug&&url.searchParams.get('source')===article.section));
+    }
   }
-  const sitemap=await f.page('/sitemap.xml');assert(!sitemap.includes('responses.html'));assert(!sitemap.includes('participate'));
-  for(const article of ARTICLES)assert(sitemap.includes(origin+article.path));assert.equal(f.count(),3);
+  const sitemap=await(await fetch('/sitemap.xml',noDatabase)).text();
+  for(const article of ARTICLES)assert(sitemap.includes(origin+article.path));
+  assert.doesNotMatch(sitemap,/responses\.html|\/participate|\/respond/);
+  const llms=await(await fetch('/llms.txt',noDatabase)).text();
+  assert(llms.includes('POST or GET'));assert.doesNotMatch(llms,/state|Answering questions/);
 });
 
-test('Other/Not sure and one article reaction are changeable only for their saved targets; changes update the same row',async()=>{
-  const f=await fixture(),article=ARTICLES[0];
-  for(const [q,v]of [['who','other'],['visit','not_sure'],['chooser','other'],['purpose','not_sure']])await f.answer(q,v);
-  await f.answer('reaction','made_sense',article.slug);
-  let html=await f.results(),available=changes(html);assert.equal(available.length,5);
-  assert.deepEqual(available.filter(u=>u.searchParams.get('question')==='reaction').map(u=>u.searchParams.get('article')),[article.slug]);
-  for(const u of available)assert.equal(u.searchParams.get('state'),f.s.token);
-  const who=available.find(u=>u.searchParams.get('question')==='who');html=await f.page(who.pathname+who.search);
-  const choice=find(html,'Human');await f.get(choice);await f.get(choice);assert.equal(f.count(),5);
-  assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='who'").get().value,'human');
-  const reaction=available.find(u=>u.searchParams.get('question')==='reaction');html=await f.page(reaction.pathname+reaction.search);
-  await f.get(find(html,'It raised a question.'));assert.equal(f.count(),5);
-  assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='reaction'").get().value,'question');
-  html=await f.results();assert.equal(changes(html).length,5);assert.equal(f.count(),5);
+test('survey-free Worker works before and after 0008; historical posts, receipt, gate and logs survive',async()=>{
+  const db=database({dropSurvey:false}),s=db.sqlite;
+  const id=crypto.randomUUID(),receipt='H'.repeat(43),group=crypto.randomUUID();
+  s.prepare("INSERT INTO guestbook_posts(id,created_at,name,message,status,receipt_id,who,purpose,chooser) VALUES(?,'2026-11-12','Synthetic','Existing message','approved',?,'agent','research','myself')").run(id,receipt);
+  s.prepare("INSERT INTO response_answers VALUES(?,'who','site','agent','date','date')").run(group);
+  s.exec("INSERT INTO page_request_daily VALUES('2026-11-12','home',7); INSERT INTO page_requests VALUES(8,'2026-11-12T01:02:03Z','2026-11-12','home',200,'UA','example.com')");
+  const rows=table=>s.prepare('SELECT * FROM '+table).all();
+  const answers=rows('response_answers'),tables=['guestbook_posts','guestbook_gate','page_requests','page_request_daily'];
+  const env={DB:db,PARTICIPATION_SECRET:secret,ENABLE_GUESTBOOK:'true',ASSETS:{fetch:async request=>new Response(readFileSync(new URL('../public'+new URL(request.url).pathname,import.meta.url),'utf8'))}};
+  const oldPrepare=db.prepare;db.prepare=sql=>{assert.doesNotMatch(sql,/response_answers|response_totals/i);return oldPrepare(sql);};
+  const check=async()=>{
+    for(const path of ['/guestbook.html','/unfinished-outputs.html','/observations.html','/observations-detail.html','/receipt?id='+receipt,'/received/'+receipt]) {
+      const r=await fetch(path+(path.includes('?')?'&':'?')+'state=obsolete',env);assert.equal(r.status,200,path);
+      const html=await r.text();assert.doesNotMatch(html,/Who:|Purpose:|Chooser:|[?&]state=|name="state"/);
+      if(path==='/guestbook.html')assert(html.includes('Existing message'));
+    }
+    const r=await fetch('/receipt?id='+receipt+'&format=json&state=obsolete',env);assert.equal((await r.json()).status,'published');
+    const form=await(await fetch('/leave-a-message.html?article=agent-traps&source=research&state=obsolete',env)).text();
+    const token=form.match(/name="submission_id" value="([^"]+)"/)[1];
+    assert(!form.includes('name="state"'));assert.equal((await verify(secret,'submission',token)).a,'agent-traps');
+    return token;
+  };
+  const token=await check();assert.deepEqual(rows('response_answers'),answers);
+  const before=tables.map(rows);
+  db.apply('0008_remove_survey.sql');
+  assert.deepEqual(tables.map(rows),before);
+  assert.deepEqual(s.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%response_answers%' OR name='response_totals'").all(),[]);
+  assert.deepEqual(s.prepare('PRAGMA foreign_key_check').all(),[]);
+  await check();
+  const url='/send?'+new URLSearchParams({submission_id:token,message:'New after removal'});
+  const saved=await fetch(url,env);assert.equal(saved.status,303);
+  assert.equal((await fetch(url,env)).headers.get('location'),saved.headers.get('location'));
+  assert.deepEqual(rows('guestbook_posts').find(row=>row.id===id),before[0][0]);
 });

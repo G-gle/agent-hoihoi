@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import worker from '../src/worker.js';
 import { database } from './sqlite_fixture.mjs';
 import { ARTICLES } from '../src/articles.generated.js';
 import { INTRO } from '../src/site_copy.js';
-import { LIMITS, responseState, sign, verify, validateText } from '../src/participation.js';
+import { sign, verify, validateText } from '../src/participation.js';
 import { adminQuery } from '../scripts/guestbook_admin.mjs';
 import { buildQuery } from '../scripts/observation_admin.mjs';
 
@@ -25,7 +24,7 @@ function fixture() {
     return {html,...values};
   };
   const send=(form,message='Operator test',name='',method='POST')=>{
-    const params=new URLSearchParams({submission_id:form.submission_id,state:form.state,message,name});
+    const params=new URLSearchParams({submission_id:form.submission_id,message,name});
     return fetch(method==='GET'?'/send?'+params:'/send',method==='GET'?{}:{method,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params.toString()});
   };
   return {db,env,fetch,form,send,done,ctx};
@@ -51,10 +50,13 @@ test('migration preserves existing text, decisions and all observation columns; 
   assert(s.prepare('SELECT public_no FROM guestbook_posts').get().public_no>no);
 });
 
-test('signed state is purpose-bound, tamper-resistant and has no automatic expiry',async()=>{
-  const state=await responseState(secret,'');assert.equal((await responseState(secret,state.token)).group,state.group);
-  assert.equal((await responseState(secret,state.token+'x')).invalid,true);
-  assert.equal(await verify(secret,'submission',state.token),null);
+test('submission signature is purpose-bound and tamper-resistant',async()=>{
+  const f=fixture(),form=await f.form(),token=await verify(secret,'submission',form.submission_id);
+  assert.equal(token.v,2);assert(!Object.hasOwn(token,'g'));
+  assert.equal(await verify(secret,'submission',form.submission_id+'x'),null);
+  assert.equal(await verify(secret,'state',form.submission_id),null);
+  assert.equal((await f.send({...form,submission_id:form.submission_id+'x'})).status,400);
+  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM guestbook_posts').get().n,0);
 });
 
 test('home and lists share copy, have ordered entrances and preserve registered authors, bodies and references',async()=>{
@@ -62,7 +64,7 @@ test('home and lists share copy, have ordered entrances and preserve registered 
   assert(!home.includes('Pulled by My Material'));assert(home.includes(INTRO.muse.replace(/'/g,'&#39;')));
   assert(home.indexOf('<h2>Muse')<home.indexOf('<h2>Unfinished'));assert(home.indexOf('<h2>Unfinished')<home.indexOf('<h2>Research'));
   for(const a of ARTICLES){
-    const response=await f.fetch(a.path),html=await response.text();assert.equal(response.status,200);assert(html.includes('What did this leave you with?'));
+    const response=await f.fetch(a.path),html=await response.text();assert.equal(response.status,200);assert(!html.includes('What did this leave you with?'));
     assert.equal((html.match(/<h1>/g)||[]).length,1);assert(!/<script\b/i.test(html));assert(!response.headers.has('set-cookie'));
     assert(html.includes(a.byline==='Muse'?'Muse':a.byline));assert(html.includes(a.html.split('\n')[0].slice(0,25)));
     assert.equal(response.headers.get('cache-control'),'no-store');assert(html.includes('rel="canonical"'));
@@ -72,53 +74,15 @@ test('home and lists share copy, have ordered entrances and preserve registered 
   await f.done();
 });
 
-test('normal flow asks one unanswered question; skip applies to one movement and direct article URL stays direct',async()=>{
-  const f=fixture(),form=await f.form(),state=form.state;
-  const gate='/participate?'+new URLSearchParams({to:'/agent-traps.html',article:'agent-traps',state});
-  let html=await(await f.fetch(gate)).text();assert(html.includes('<h1>Who are you?'));
-  const skip=links(html).find(l=>l.label==='Continue without answering');
-  assert.equal(new URL(skip.url,origin).pathname,'/agent-traps.html');
-  assert.equal((await f.fetch(skip.url)).status,200);
-  assert((await(await f.fetch(gate)).text()).includes('<h1>Who are you?'));
-  let r=await f.fetch(links(html).find(l=>l.label==='Agent').url);assert.equal(r.status,303);
-  html=await(await f.fetch(r.headers.get('location'))).text();assert(html.includes('<h1>Who chose to visit this page?'));
-  r=await f.fetch(links(html).find(l=>l.label==='Myself').url);html=await(await f.fetch(r.headers.get('location'))).text();assert(html.includes('<h1>Why are you here?'));
-  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM response_answers').get().n,2);
-});
-
-test('response retries do not increment, changes update one row, cross-tab distinguishes unanswered Who and Other',async()=>{
-  const f=fixture(),{state}=await f.form();
-  const answer=(question,value)=>f.fetch('/respond?'+new URLSearchParams({state,question,value,edit:'1'}));
-  await answer('chooser','myself');await answer('chooser','myself');
-  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM response_answers').get().n,1);
-  let html=await(await f.fetch('/responses.html?'+new URLSearchParams({state}))).text();assert(html.includes('Who unanswered'));
-  assert.match(html,/<th scope="row">Myself<\/th><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
-  await answer('who','other');await answer('purpose','other');await answer('purpose','not_sure');
-  html=await(await f.fetch('/responses.html?'+new URLSearchParams({state}))).text();assert.match(html,/<th scope="row">Myself<\/th><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
-  assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='purpose'").get().value,'not_sure');
-  for(const a of ARTICLES){await f.fetch('/respond?'+new URLSearchParams({state,question:'reaction',value:'question',article:a.slug,back:a.section}));}
-  assert.equal(f.db.sqlite.prepare("SELECT count(*) n FROM response_answers WHERE question_id='reaction'").get().n,ARTICLES.length);
-  const invalid=await f.fetch('/respond?'+new URLSearchParams({state:state+'x',question:'who',value:'agent'}));assert.equal(invalid.status,400);
-  assert.equal(f.db.sqlite.prepare("SELECT value FROM response_answers WHERE question_id='who'").get().value,'other');
-});
-
-test('home partial answer can skip remaining question into responses; complete home flow shows results',async()=>{
-  const f=fixture(),home=await(await f.fetch('/')).text(),agent=links(home).find(l=>l.label==='Agent');
-  const r=await f.fetch(agent.url),html=await(await f.fetch(r.headers.get('location'))).text();
-  assert(html.includes('<h3>Have you been here before?</h3>'));
-  const skip=links(html).find(l=>l.label==='Continue without answering');assert.equal(new URL(skip.url,origin).pathname,'/responses.html');
-  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM response_answers').get().n,1);
-});
-
-test('GET and POST retain whitespace, Japanese, emoji and newlines; pending receipt hides content and state reaches all steps',async()=>{
+test('GET and POST retain whitespace, Japanese, emoji and newlines; pending receipt hides content and links have no survey state',async()=>{
   for(const method of ['GET','POST']){
     const f=fixture(),form=await f.form('/leave-a-message.html?article=agent-traps&source=research');
     const text='  テスト😀\r\nsecond <line>  ',r=await f.send(form,text,'',method);assert.equal(r.status,303);
-    const received=r.headers.get('location');assert.equal(new URL(received,origin).searchParams.get('state'),form.state);
-    const row=f.db.sqlite.prepare('SELECT * FROM guestbook_posts').get();assert.equal(row.message,text.replace(/\r\n/g,'\n'));assert.equal(row.name,'Anonymous');assert.notEqual(row.id,row.receipt_id);
+    const received=r.headers.get('location');assert(!new URL(received,origin).searchParams.has('state'));
+    const row=f.db.sqlite.prepare('SELECT * FROM guestbook_posts').get();assert.equal(row.message,text.replace(/\r\n/g,'\n'));assert.equal(row.name,'Anonymous');assert.notEqual(row.id,row.receipt_id);assert.equal(row.article_id,'agent-traps');assert.equal(row.source_kind,'research');assert.deepEqual([row.who,row.chooser,row.purpose],[null,null,null]);
     let response=await f.fetch(received),html=await response.text();assert(html.includes('<h1>Message Received'));assert.equal(response.headers.get('x-robots-tag'),'noindex');assert(!html.includes('second &lt;line&gt;'));
     const status=links(html).find(l=>l.label==='Check submission status');response=await f.fetch(status.url);html=await response.text();assert(html.includes('Pending review'));assert(!html.includes('second &lt;line&gt;'));
-    assert(html.includes(form.state));assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+    assert(!html.includes('state='));assert.equal(response.headers.get('referrer-policy'),'no-referrer');
     assert(!(await(await f.fetch('/guestbook.html')).text()).includes('second &lt;line&gt;'));
     for(const action of ['reject','approve']){const q=adminQuery(action,{id:row.id});f.db.sqlite.prepare(q.sql).all(...q.params);}
     html=await(await f.fetch(status.url)).text();assert(html.includes('Published'));assert(html.includes('#message-'+row.public_no));
@@ -173,8 +137,9 @@ test('receipt not found differs from query failure; direct completion never clai
   for(const path of ['/received/not-a-receipt','/receipt/missing']){const r=await f.fetch(path);assert.equal(r.status,404);assert.equal(r.headers.get('x-robots-tag'),'noindex');assert((await r.text()).includes('Receipt Not Found'));}
   assert(!(await(await f.fetch('/guestbook-complete.html')).text()).includes('Message Received'));
   f.db.failRead=true;const r=await f.fetch('/receipt/'+'x'.repeat(43));assert.equal(r.status,503);assert((await r.text()).includes('temporarily unavailable'));f.db.failRead=false;
-  for(const path of ['/send?message=test','/respond?question=who&value=agent'])assert.equal((await f.fetch(path,{method:'HEAD'})).status,200);
-  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM response_answers').get().n,0);assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM guestbook_posts').get().n,0);
+  assert.equal((await f.fetch('/send?message=test',{method:'HEAD'})).status,200);
+  assert.equal((await f.fetch('/respond?question=who&value=agent',{method:'HEAD'})).status,410);
+  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM guestbook_posts').get().n,0);
 });
 
 test('confirmed SQL rejection differs from lost/unknown outcome and retains text and submission identity',async()=>{
@@ -199,7 +164,7 @@ test('reply inherits unfinished tag across Guestbook and parent deletion preserv
   const f=fixture(),form=await f.form('/leave-a-message.html?category=unfinished_output&source=unfinished');
   await f.send(form,'parent');const parent=f.db.sqlite.prepare('SELECT * FROM guestbook_posts').get();
   f.db.sqlite.prepare("UPDATE guestbook_posts SET status='approved' WHERE id=?").run(parent.id);f.db.sqlite.exec('UPDATE guestbook_gate SET next_allowed_at=0');
-  const reply=await f.form('/leave-a-message.html?'+new URLSearchParams({reply:parent.id,source:'guestbook',state:form.state}));
+  const reply=await f.form('/leave-a-message.html?'+new URLSearchParams({reply:parent.id,source:'guestbook'}));
   await f.send(reply,'reply');const child=f.db.sqlite.prepare('SELECT * FROM guestbook_posts WHERE reply_to_id=?').get(parent.id);assert.equal(child.category,'unfinished_output');
   f.db.sqlite.prepare("UPDATE guestbook_posts SET status='approved' WHERE id=?").run(child.id);
   for(const path of ['/guestbook.html','/unfinished-outputs.html']){const html=await(await f.fetch(path)).text();assert(html.includes('parent'));assert(html.includes('reply'));assert(html.includes('In reply to Message #'+parent.public_no));}
@@ -211,8 +176,8 @@ test('reply inherits unfinished tag across Guestbook and parent deletion preserv
 test('discovery has correct origin, direct article URLs, no Responses sitemap entry, and permits receipt noindex retrieval',async()=>{
   const f=fixture(),sitemap=await(await f.fetch('/sitemap.xml')).text(),robots=await(await f.fetch('/robots.txt')).text();
   for(const a of ARTICLES)assert(sitemap.includes(origin+a.path));assert(!sitemap.includes('responses.html'));assert(!sitemap.includes('participate'));
-  assert(!robots.includes('Disallow: /receipt'));assert(robots.includes('User-agent: *\nAllow: /'));
-  const r=await f.fetch('/responses.html');assert(!r.headers.has('x-robots-tag'));
+  assert(robots.includes('User-agent: meta-externalagent\nDisallow: /'));assert(robots.includes('User-agent: meta-webindexer\nDisallow: /'));assert(!robots.includes('Disallow: /receipt'));assert(robots.includes('User-agent: *\nAllow: /'));
+  const r=await f.fetch('/responses.html');assert.equal(r.status,410);assert.equal(r.headers.get('x-robots-tag'),'noindex');
 });
 
 test('real article GET records raw + daily data and CLI filters by registered ID before LIMIT',async()=>{

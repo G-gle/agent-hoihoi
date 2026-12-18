@@ -115,7 +115,8 @@ test("paused, missing DB, query failure and empty aggregates remain distinct and
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.ok(html.includes(expected));
-    assert.match(html, /href="guestbook.html"/);
+    assert.match(html, /href="\/leave-a-message.html"/);
+    assert.doesNotMatch(html, /[?&]state=/);
     assert.doesNotMatch(html, /data-count=|PRIVATE_SQL|Something seems to have stopped by/);
     }
   }

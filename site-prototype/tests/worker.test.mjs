@@ -79,8 +79,9 @@ test("missing D1 binding is a generic 500", async () => {
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: "Database check failed" });
 });
-test("dynamic pages fail closed if signing is unavailable", async () => {
-  const response = await worker.fetch(request("GET", "/"), {});
+test("only posting forms require signing; ordinary pages remain readable", async () => {
+  assert.equal((await worker.fetch(request("GET", "/"), {})).status, 200);
+  const response = await worker.fetch(request("GET", "/leave-a-message.html"), {});
   assert.equal(response.status, 503);
   assert.match(await response.text(), /temporarily unavailable/);
 });
