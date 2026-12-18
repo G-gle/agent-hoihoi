@@ -1,5 +1,7 @@
 # AgentHoihoi 本体更新 作業記録
 
+2026-12-18追記：本書は11月更新時の履歴。アンケート撤廃版では質問・回答・stateに関する手順と当時の専用検証スクリプトを廃止した。過去の証跡は維持する。現行の仕様・検証・移行手順は [OPERATIONS.md](OPERATIONS.md) を参照。
+
 2026-11-16の受付確認改善（llms案内・JSON・ID説明・公開日時）の確定設計は [RECEIPT_STATUS.md](RECEIPT_STATUS.md)、配信・データ保持の記録は [受付確認改善の検証記録](verification/2026-11-16-receipt/README.md) を参照する。
 
 開始日: 2026-11-12 JST。依頼元: Implementation_Start_Codex_Instructions_20261112 と同梱8資料。サイト設計 v0.3 追補13・実装詳細案を基準に、4記事、質問、回答集計、投稿・返信・受付、案内とアクセス記録を実装し、検証後に既存Cloudflare環境へ反映する。

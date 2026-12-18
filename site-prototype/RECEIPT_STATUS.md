@@ -1,6 +1,8 @@
 # 受付確認の設計・運用（2026-11-16）
 
-現行の投稿・回答・再試行方式は `OPERATIONS.md` を継続する。今回の正本は `src/site.js` の動的 `/llms.txt` と受付処理。静的な旧案内へ戻さない。
+2026-12-18追記：新規投稿はv2署名のsubmission_idを使用する。アンケート用stateは無視する。旧受付ID・受付経路は維持する。0007移行・配信時の手順は当時の履歴であり、現行の適用は [OPERATIONS.md](OPERATIONS.md) に従う。
+
+現行の投稿・再試行方式は `OPERATIONS.md` を継続する。今回の正本は `src/site.js` の動的 `/llms.txt` と受付処理。静的な旧案内へ戻さない。
 
 ## 利用者向け契約
 
@@ -9,10 +11,10 @@
 - 状態: pending / published / rejected。DBのapprovedをpublishedへ変換する。HTMLの Pending review / Published / Not published は維持。
 - 現在公開中の場合だけ `url` に `/guestbook.html#message-{public_no}` の絶対URLを返す。stateを付けない。非公開時は `url` と `published_at` をnullにする。
 - 公開日時は実際に記録したUTC ISO 8601。旧投稿など正確な公開日時が不明なら、公開中でもnull。受信日時・移行日時で埋めない。
-- Cookie、JavaScript、署名state、参加用secretがなくても照会可能。入力は既存の厳密なURLパーサで検証する。formatはjsonだけをサポートし、指定されていれば入力エラー・障害・405もJSONで返す。
+- Cookie、JavaScript、投稿用secretがなくても照会可能。入力は既存の厳密なURLパーサで検証する。formatはjsonだけをサポートし、指定されていれば入力エラー・障害・405もJSONで返す。
 - JSONのID欠落/空、重複パラメータ、未知パラメータ、非対応formatは400 `invalid_request`。不正形式/不存在IDは404 `receipt_not_found`。DB session取得/照会障害は503 `temporarily_unavailable`。未対応メソッドは405 `method_not_allowed`、AllowはGET, HEAD。
 - HTMLの裸の `/receipt` は200の照会フォーム。明示的な空IDは400。HEADは同じ入力検証と照会結果のHTTP・Content-Typeを返し、本文を返さない。
-- 受付の全応答にno-store、noindex、no-referrer、nosniff、既存CSP。照会では投稿・回答・通知を作らない。名前・未公開本文・審査理由・管理UUID・送信識別・stateをJSONへ含めない。
+- 受付の全応答にno-store、noindex、no-referrer、nosniff、既存CSP。照会では投稿・通知を作らない。名前・未公開本文・審査理由・管理UUID・送信識別・stateをJSONへ含めない。
 
 Receipt IDは保存成功時に発行される43文字のランダム値。利用者が控えて受付照会に使う。公開のMessage #番号は本文・返信先の識別、UUIDは管理操作、submission_idは同一送信の再試行に使う。相互に代用しない。公開一覧や返信へReceipt IDを露出しない。同一submission_id・同内容は元のReceipt IDを返し、変更再送は409で元投稿を保持する。
 

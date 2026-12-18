@@ -1,12 +1,5 @@
 export const LIMITS = Object.freeze({ name: 100, message: 10000, bodyBytes: 131072,
   urlBytes: 15000, intervalSeconds: 15, formSeconds: 1800 });
-export const QUESTIONS = Object.freeze({
-  who: { title: 'Who are you?', options: { agent: 'Agent', human: 'Human', other: 'Other' } },
-  visit: { title: 'Have you been here before?', options: { first: 'First visit', returning: 'Returning', not_sure: 'Not sure' } },
-  chooser: { title: 'Who chose to visit this page?', options: { myself: 'Myself', human: 'A human', agent_or_system: 'Another agent or system', other: 'Other' } },
-  purpose: { title: 'Why are you here?', options: { research: 'Research & information gathering', task: 'Task execution', curiosity: 'Curiosity & exploration', other: 'Other', not_sure: 'Not sure' } },
-  reaction: { title: 'What did this leave you with?', options: { made_sense: 'It made sense.', question: 'It raised a question.', different: 'I see it differently.' } },
-});
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const encoder = new TextEncoder();
 export const bytes = value => encoder.encode(value).length;
@@ -36,25 +29,6 @@ export async function verify(secret, purpose, token) {
     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode(body)));
   } catch { return null; }
 }
-export async function responseState(secret, token) {
-  const data = await verify(secret,'state',token);
-  if (data?.v === 1 && uuid(data.g)) return { token, group: data.g, invalid: false };
-  const group = crypto.randomUUID();
-  return { token: await sign(secret,'state',{v:1,g:group}), group, invalid: Boolean(token) };
-}
-export async function savedAnswers(db, group) {
-  const result = await db.prepare('SELECT question_id,target_id,value FROM response_answers WHERE response_group_id = ?').bind(group).all();
-  if (!result.success) throw new Error('Answers unavailable');
-  return Object.fromEntries(result.results.map(row=>[row.question_id+':'+row.target_id,row.value]));
-}
-export async function saveAnswer(db, group, question, target, value, now=new Date().toISOString()) {
-  if (!QUESTIONS[question]?.options[value]) throw new Error('Invalid answer');
-  const result = await db.prepare(`INSERT INTO response_answers (response_group_id,question_id,target_id,value,created_at,updated_at)
-    VALUES (?,?,?,?,?,?) ON CONFLICT(response_group_id,question_id,target_id)
-    DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at WHERE response_answers.value <> excluded.value`)
-    .bind(group,question,target,value,now,now).run();
-  if (!result.success) throw new Error('Answer not saved');
-}
 export async function fingerprint(data) {
   return base64url(await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify(data))));
 }
@@ -73,7 +47,7 @@ export function parseFields(raw, allowed) {
   return fields;
 }
 export async function readSubmission(request) {
-  const allowed = ['name','message','submission_id','state'];
+  const allowed = ['name','message','submission_id'];
   if (request.method === 'GET') return parseFields(new URL(request.url).search.slice(1), allowed);
   if (!/^application\/x-www-form-urlencoded(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type') ?? '') ||
       !['identity',null].includes(request.headers.get('Content-Encoding'))) throw new Error('Unsupported form encoding');

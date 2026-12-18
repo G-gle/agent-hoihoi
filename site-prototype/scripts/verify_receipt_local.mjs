@@ -16,7 +16,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:bundled.ou
 try {
   const origin=await mf.ready,db=await mf.getD1Database('DB');
   const migrate=async name=>{const sql=(await readFile(path.join(root,'migrations',name),'utf8')).replace(/--[^\n]*/g,'').split(';').map(s=>s.trim()).filter(Boolean);await db.batch(sql.map(s=>db.prepare(s)));};
-  for(const name of (await readdir(path.join(root,'migrations'))).filter(n=>n.endsWith('.sql')).sort())if(!name.startsWith('0007'))await migrate(name);
+  for(const name of (await readdir(path.join(root,'migrations'))).filter(n=>n.endsWith('.sql')).sort())if(name<'0007')await migrate(name);
   await db.prepare("INSERT INTO guestbook_posts(id,created_at,name,message,status,receipt_id) VALUES(?,?,?,?,?,?)")
     .bind(crypto.randomUUID(),'2020-01-01T00:00:00Z','Historical fixture','Historical fixture','approved','H'.repeat(43)).run();
   const rows=async()=> (await db.prepare('SELECT * FROM guestbook_posts ORDER BY public_no').all()).results;
@@ -32,6 +32,11 @@ try {
     return value;
   };
   const historical=await check('H'.repeat(43),'published');assert.equal(historical.published_at,null);assert(historical.url.endsWith('#message-1'));
+  const prior=await rows();
+  await migrate('0008_remove_survey.sql');
+  assert.deepEqual(await rows(),prior);
+  assert.equal((await db.prepare("SELECT count(*) n FROM sqlite_master WHERE name='response_answers' OR name='response_totals'").first()).n,0);
+  assert.deepEqual(await check('H'.repeat(43),'published'),historical);
   for(const method of ['POST','GET']) {
     await db.prepare('UPDATE guestbook_gate SET next_allowed_at=0').run();
     const html=await(await get('/leave-a-message.html')).text();assert(html.includes('Save that Receipt ID'));
@@ -53,15 +58,15 @@ try {
     await change('approve');assert(Date.parse((await check(id,'published')).published_at)>=started);
     for(const wrong of [row.id,String(row.public_no),fields.submission_id]){const r=await get('/receipt?'+new URLSearchParams({id:wrong,format:'json'}));assert.equal(r.status,404);assert.deepEqual(await r.json(),{error:'receipt_not_found'});}
   }
-  const stable=await rows(),answers=(await db.prepare('SELECT * FROM response_answers').all()).results;
+  const stable=await rows();
   for(const [p,status]of [['/receipt?format=json',400],['/receipt?format=json&id=x',404],['/receipt?format=json&format=json',400],['/receipt?format=xml',400]]){
     const r=await get(p);assert.equal(r.status,status);assert.equal(r.headers.get('content-type'),'application/json; charset=utf-8');await r.json();
   }
   const llms=await(await get('/llms.txt')).text();assert(llms.includes('## Submission status'));assert(llms.includes('GET '+new URL('/receipt',origin).href+'?id=RECEIPT_ID&format=json'));
-  assert.deepEqual(await rows(),stable);assert.deepEqual((await db.prepare('SELECT * FROM response_answers').all()).results,answers);assert.equal(answers.length,0);
+  assert.deepEqual(await rows(),stable);
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
   const evidence={checked_at:new Date().toISOString(),runtime:'Miniflare/workerd + actual D1 + HTTP',synthetic_only:true,remote_requests:0,submission_methods:['POST','GET'],
     html_and_json_without_cookie_js_state:true,pending_published_rejected_republished:true,repeat_approval_timestamp_stable:true,historical_published_at_null:true,migration_all_existing_columns_preserved:true,
     same_retry_same_receipt:true,changed_retry_409_original_unchanged:true,wrong_identifier_types_404:true,head_body_empty:true,privacy_headers_and_four_fields:true,lookup_no_post_answer_notification_side_effects:true,llms_discovery:true};
-  await mkdir(path.join(root,'verification/2026-11-16-receipt'),{recursive:true});await writeFile(path.join(root,'verification/2026-11-16-receipt/local-runtime.json'),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence));
+  await mkdir(path.join(root,'.cloudflare/remove-survey-verification'),{recursive:true});await writeFile(path.join(root,'.cloudflare/remove-survey-verification/receipt-runtime.json'),JSON.stringify(evidence,null,2)+'\n');console.log(JSON.stringify(evidence));
 } finally {await mf.dispose();}

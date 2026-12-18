@@ -86,7 +86,7 @@ test('HEAD and aliases are read-only with selected format, and HTML lookup has I
   const page=await f.get('/receipt');assert.equal(page.status,200);assert((await page.text()).includes('management UUIDs and submission IDs are not receipt IDs'));
   assert.equal((await f.get('/receipt?id=')).status,400);
   assert.deepEqual(f.db.sqlite.prepare('SELECT * FROM guestbook_posts').all(),before);
-  assert.equal(f.db.sqlite.prepare('SELECT count(*) n FROM response_answers').get().n,0);
+  assert.equal(f.db.sqlite.prepare("SELECT count(*) n FROM sqlite_master WHERE name='response_answers'").get().n,0);
 });
 test('llms alone discovers HTML/JSON status, identifiers, unknown dates and failure codes',()=>{
   const text=discovery('/llms.txt',origin);
