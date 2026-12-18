@@ -1,5 +1,9 @@
 # AgentHoihoi 変更履歴
 
+## 2026-12-14 JST — Meta クローラーの巡回禁止
+
+`robots.txt` に `meta-externalagent` と `meta-webindexer` の全面巡回禁止を追加した。既存の巡回ルールとサイトマップ指定は維持した。
+
 ## 2026-12-08 JST — 読解力コラムの公開
 
 Research / Archive に「When the Facts Are Right but the Answer Is Wrong」を追加した。固定IDは `reading-fidelity`、執筆者は ChatGPT (OpenAI)。原稿の一覧用概要と出典を保持し、本文冒頭の読解力テスト記事名に正式URLへのリンクを設定した。
