@@ -133,4 +133,6 @@ node node_modules/wrangler/bin/wrangler.js d1 execute agent-hoihoi-production-db
 
 ### 検証記録
 
-2026-12-18のローカル検証はNode.jsテスト55件、Pythonテスト3件、実Miniflare/workerdのHTTP・D1検証（GET/POST、6並列再送、受付、文字・バイト上限、公開管理、観測）、記事生成チェックと両環境のWrangler dry-runが成功。stagingの複数環境設定に関する既存の警告が出たが、top-levelの固定staging bindingを確認した。11月29日付の既存非公開バックアップをメモリー上に復元し、回答913行と専用索引だけが削除され、既存投稿24件、詳細ログ4,004件、日別集計272件、gateなどその他全表の全行が一致し、外部キーが正常であることを確認した。現時点の本番データへの変更は行っていない。コード配信・DBバックアップ新規取得・0008リモート適用は管理者の別指示後に実施する。
+2026-12-18のローカル検証はNode.jsテスト55件、Pythonテスト3件、実Miniflare/workerdのHTTP・D1検証（GET/POST、6並列再送、受付、文字・バイト上限、公開管理、観測）、記事生成チェックと両環境のWrangler dry-runが成功。stagingの複数環境設定に関する既存の警告が出たが、top-levelの固定staging bindingを確認した。11月29日付の既存非公開バックアップをメモリー上に復元し、回答913行と専用索引だけが削除され、既存投稿24件、詳細ログ4,004件、日別集計272件、gateなどその他全表の全行が一致し、外部キーが正常であることを確認した。ローカル検証時点ではリモート配信・DB変更は未実施だった。
+
+同日、管理者の指示に従いstagingと本番へ順次コード配信・0008適用を完了した。両環境の現在のmigration履歴は0001〜0008。適用時のVersion・検証結果・データ保持の記録は [AgentHoihoi_Change_Log.md](AgentHoihoi_Change_Log.md) を参照する。今後の記事・コード更新に0008の再適用は不要。
